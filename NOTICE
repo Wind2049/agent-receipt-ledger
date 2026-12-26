@@ -1,0 +1,10 @@
+Agent Receipt Ledger — Copyright (c) 2026 Ventus.
+
+This release extracts and generalizes independently authored local task-ledger
+and receipt-projection mechanisms. It contains no third-party source bundle,
+service SDK, provider login, historical job data, account information or
+production database. Runtime uses only the Python standard library; Python
+itself is distributed separately under its own license.
+
+All demonstration and test records are synthetic. No external provider is
+affiliated with or endorses this project. See LICENSE for licensing terms.
