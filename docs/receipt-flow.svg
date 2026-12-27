@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+<title id="title">Agent Receipt Ledger architecture and receipt flow</title>
+<desc id="desc">Coordinator registers and claims in ledger, caller adapter sends externally. Original evidence is reviewed; unknown retains locks, reviewed terminal closes release locks.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#65758b"/></marker></defs>
+<rect width="960" height="400" rx="20" fill="#f6f8fc"/>
+<g font-family="Arial,sans-serif" fill="#172638">
+<text x="35" y="38" font-size="22" font-weight="bold">From task to trustworthy receipt</text>
+<text x="35" y="64" font-size="13" fill="#4e6077">Persist before sending · keep locks while uncertain · accept only reviewed evidence</text>
+<g stroke="#b3c4dd" stroke-width="1.5">
+<rect x="35" y="94" width="190" height="94" rx="12" fill="#e0ebff"/>
+<rect x="262" y="94" width="205" height="94" rx="12" fill="#e0ebff"/>
+<rect x="505" y="94" width="188" height="94" rx="12" fill="#f0eafa"/>
+<rect x="730" y="94" width="195" height="94" rx="12" fill="#f0eafa"/>
+<rect x="262" y="230" width="205" height="94" rx="12" fill="#fff0cf" stroke="#d8af61"/>
+<rect x="505" y="230" width="188" height="94" rx="12" fill="#e1ebff"/>
+<rect x="730" y="230" width="195" height="94" rx="12" fill="#dff5e4" stroke="#85be91"/>
+</g>
+<g font-size="16" font-weight="bold">
+<text x="50" y="120">1. Coordinator</text><text x="277" y="120">2. Local ledger</text>
+<text x="520" y="120">3. Caller adapter</text><text x="745" y="120">4. Provider</text>
+<text x="277" y="257">UNKNOWN</text><text x="520" y="257">5. Trusted review</text>
+<text x="745" y="257">6. Reviewed close</text>
+</g>
+<g font-size="13">
+<text x="50" y="143">Stable task + resources</text><text x="50" y="162">Register / claim</text>
+<text x="277" y="143">Reserve locks</text><text x="277" y="162">Persist attempt + digest</text>
+<text x="520" y="143">One caller-owned send</text><text x="520" y="162">Record original run</text>
+<text x="745" y="143">Response + artifact</text><text x="745" y="162">Not automatic success</text>
+<text x="277" y="280">Keep original locks</text><text x="277" y="299">Recover, never blind retry</text>
+<text x="520" y="280">Terminal + bytes</text><text x="520" y="299">Quality + budget</text>
+<text x="745" y="280">ACCEPT / CLOSE</text><text x="745" y="299">Release locks on proof</text>
+</g>
+<g stroke="#65758b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M225 141H260"/><path d="M467 141H503"/><path d="M693 141H728"/>
+<path d="M364 188V228"/><path d="M827 188V205H599V228"/>
+<path d="M467 277H503"/><path d="M693 277H728"/>
+</g>
+<text x="370" y="212" font-size="12" fill="#6e5731">uncertain</text>
+<text x="635" y="201" font-size="11" fill="#4e6077">original evidence</text>
+<text x="35" y="364" font-size="13" fill="#4e6077">Purple: caller/provider · Blue: local coordination/review · Gold: hold · Green: reviewed terminal</text>
+<text x="35" y="383" font-size="11" fill="#4e6077">The ledger performs no provider calls; the reviewer independently authenticates evidence.</text>
+</g></svg>
