@@ -59,6 +59,25 @@ class Tests(unittest.TestCase):
     def test_quality_repeated_identical_fail_remains_candidate(self):
         no=self.e('quality',4,independent_quality_pass=False,artifact_sha256=A)
         self.check('TERMINAL_CANDIDATE',self.quality_history()+[no,no])
+    def test_invalid_optional_run_id_is_conflict(self):
+        for value in (1, True, ' ', ''):
+            with self.subTest(value=value):
+                self.check('CONFLICT',[self.e('terminal',provider_run_id=value,terminal_reason='end_turn')],
+                           replace(self.i,provider_run_id=value))
+    def test_invalid_optional_rpc_id_is_conflict(self):
+        for value in (1, True, ' ', ''):
+            with self.subTest(value=value):
+                self.check('CONFLICT',[self.e('terminal',prompt_rpc_id=value,terminal_reason='end_turn')],
+                           replace(self.i,prompt_rpc_id=value))
+    def test_bool_integer_equality_cannot_bind_run_or_rpc(self):
+        self.check('CONFLICT',[self.e('terminal',provider_run_id=1,prompt_rpc_id=True,terminal_reason='end_turn')],
+                   replace(self.i,provider_run_id=True,prompt_rpc_id=1))
+    def test_unsupplied_optional_intent_ids_still_legal_before_send(self):
+        i=replace(self.i,provider_run_id=None,prompt_rpc_id=None)
+        self.check('REMOTE_ACCEPTED',[self.e('transport_accepted',provider_run_id=None,prompt_rpc_id=None)],i)
+    def test_job_extra_rpc_metadata_does_not_change_job_contract(self):
+        i=replace(self.i,prompt_rpc_id=None)
+        self.check('TERMINAL_INCOMPLETE',[self.e('terminal',prompt_rpc_id='unused',terminal_reason='completed')],i)
     def test_job_needs_provider_terminal(self):
         i=Intent('t','attempt-1','synthetic-job',P,'run','')
         self.check('CONFLICT',[self.e('terminal',provider='synthetic-job',provider_run_id='run',prompt_rpc_id=None,terminal_reason='end_turn')],i)
