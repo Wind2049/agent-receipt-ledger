@@ -35,6 +35,30 @@ class Tests(unittest.TestCase):
     def test_contradict_budget(self): self.check('CONFLICT',[self.e('budget',zero_extra_cost=False)])
     def test_quality_not_same_artifact(self): self.check('TERMINAL_CANDIDATE',[self.e('terminal',terminal_reason='end_turn'),self.e('artifact',2,artifact_complete=True,artifact_sha256=A),self.e('budget',3,zero_extra_cost=True),self.e('quality',4,independent_quality_pass=True,artifact_sha256='c'*64)])
     def test_correct_review(self): self.check('REVIEW_READY',[self.e('unknown'),self.e('terminal',2,terminal_reason='end_turn'),self.e('artifact',3,artifact_complete=True,artifact_sha256=A),self.e('budget',4,zero_extra_cost=True),self.e('quality',5,independent_quality_pass=True,artifact_sha256=A)])
+    def quality_history(self):
+        return [self.e('terminal',terminal_reason='end_turn'),
+                self.e('artifact',2,artifact_complete=True,artifact_sha256=A),
+                self.e('budget',3,zero_extra_cost=True)]
+    def test_quality_same_artifact_pass_and_fail_conflict_in_both_orders(self):
+        yes=self.e('quality',4,independent_quality_pass=True,artifact_sha256=A)
+        no=self.e('quality',5,independent_quality_pass=False,artifact_sha256=A)
+        for pair in ([yes,no],[no,yes]):
+            with self.subTest(order=[x.event_id for x in pair]):
+                self.check('CONFLICT',self.quality_history()+pair)
+    def test_quality_fail_only_not_ready(self):
+        self.check('TERMINAL_CANDIDATE',self.quality_history()+[
+            self.e('quality',4,independent_quality_pass=False,artifact_sha256=A)])
+    def test_quality_rejection_other_artifact_does_not_conflict(self):
+        yes=self.e('quality',4,independent_quality_pass=True,artifact_sha256=A)
+        no=self.e('quality',5,independent_quality_pass=False,artifact_sha256='c'*64)
+        self.check('REVIEW_READY',self.quality_history()+[yes,no])
+    def test_quality_missing_verdict_is_not_negative_verdict(self):
+        yes=self.e('quality',4,independent_quality_pass=True,artifact_sha256=A)
+        unknown=self.e('quality',5,independent_quality_pass=None,artifact_sha256=A)
+        self.check('REVIEW_READY',self.quality_history()+[unknown,yes])
+    def test_quality_repeated_identical_fail_remains_candidate(self):
+        no=self.e('quality',4,independent_quality_pass=False,artifact_sha256=A)
+        self.check('TERMINAL_CANDIDATE',self.quality_history()+[no,no])
     def test_job_needs_provider_terminal(self):
         i=Intent('t','attempt-1','synthetic-job',P,'run','')
         self.check('CONFLICT',[self.e('terminal',provider='synthetic-job',provider_run_id='run',prompt_rpc_id=None,terminal_reason='end_turn')],i)

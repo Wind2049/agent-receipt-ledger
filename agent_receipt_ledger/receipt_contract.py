@@ -54,6 +54,7 @@ def assess(intent, events):
     artifact = None
     budget = False
     quality = None
+    rejected_quality = set()
     for e in events:
         if (e.task_id, e.attempt_id, e.provider, e.payload_sha256) != (intent.task_id, intent.attempt_id, intent.provider, intent.payload_sha256):
             return Advice('CONFLICT', 'wrong task/attempt/provider/payload')
@@ -97,8 +98,17 @@ def assess(intent, events):
                 return Advice('CONFLICT', 'budget not proven zero or contradicted')
             budget = True
         elif e.kind == 'quality':
-            if e.independent_quality_pass is not True or not valid_hash(e.artifact_sha256):
+            if not valid_hash(e.artifact_sha256):
                 continue
+            if e.independent_quality_pass is False:
+                if quality == e.artifact_sha256:
+                    return Advice('CONFLICT', 'contradictory quality evidence for same artifact')
+                rejected_quality.add(e.artifact_sha256)
+                continue
+            if e.independent_quality_pass is not True:
+                continue
+            if e.artifact_sha256 in rejected_quality:
+                return Advice('CONFLICT', 'contradictory quality evidence for same artifact')
             if quality is not None and quality != e.artifact_sha256:
                 return Advice('CONFLICT', 'contradictory quality evidence')
             quality = e.artifact_sha256
