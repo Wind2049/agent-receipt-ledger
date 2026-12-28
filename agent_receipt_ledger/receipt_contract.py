@@ -48,6 +48,9 @@ def assess(intent, events):
         return Advice('CONFLICT', 'unsupported intent')
     if not all(isinstance(x,str) and x.strip() for x in (intent.task_id,intent.attempt_id)):
         return Advice('CONFLICT','missing stable task/attempt')
+    if any(value is not None and (not isinstance(value, str) or not value.strip())
+           for value in (intent.provider_run_id, intent.prompt_rpc_id)):
+        return Advice('CONFLICT', 'invalid provider run or prompt RPC identity')
     seen = {}
     attempted = accepted = running = no_send = unknown = False
     terminal = None
