@@ -272,6 +272,22 @@ def read_evidence(root,path,limit=65536):
     if len(data)>limit: raise LedgerError('oversized evidence')
     return data
 
+def strict_evidence_json(data):
+    """Reject ambiguous external proof objects before semantic verification."""
+    def unique_object(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                # Do not include the key, value, path, or full source in errors.
+                raise ValueError('duplicate object member in proof JSON')
+            obj[key] = value
+        return obj
+    try:
+        return json.loads(data, object_pairs_hook=unique_object)
+    except RecursionError:
+        raise ValueError('invalid proof JSON depth') from None
+
+
 def verified_close_proof(args, task):
     """Structural evidence gate, not a claim to independently authenticate provider.
     Active claim token plus explicit review authorizes the transition; the reviewer
@@ -280,7 +296,7 @@ def verified_close_proof(args, task):
     data=read_evidence(args.proof_root,args.proof_file)
     if not re.fullmatch('[0-9a-f]{64}',args.proof_sha256) or hashlib.sha256(data).hexdigest()!=args.proof_sha256:
         raise LedgerError('terminal proof hash mismatch')
-    try: proof=json.loads(data)
+    try: proof=strict_evidence_json(data)
     except (ValueError,UnicodeError): raise LedgerError('invalid terminal proof JSON')
     def ref(v):return isinstance(v,str) and bool(v.strip()) and len(v)<=2048
     if not isinstance(proof,dict) or proof.get('task_id')!=task['key'] or proof.get('outcome')!=args.outcome or proof.get('seat')!=task['seat'] or proof.get('resource_locks')!=json.loads(task['resources']) or not ref(proof.get('original_intent_ref')) or not ref(proof.get('primary_evidence_ref')) or not ref(args.review_ref) or proof.get('no_active_work_confirmed') is not True or proof.get('side_effects_reconciled') is not True:
@@ -290,7 +306,7 @@ def verified_close_proof(args, task):
             raise LedgerError('missing primary evidence or original intent digest')
         raw=read_evidence(args.proof_root,path_value)
         if hashlib.sha256(raw).hexdigest()!=digest: raise LedgerError('original proof artifact hash mismatch')
-        try: data=json.loads(raw)
+        try: data=strict_evidence_json(raw)
         except (ValueError,UnicodeError): raise LedgerError('original proof artifact not JSON')
         if not isinstance(data,dict) or data.get('task_id')!=task['key']: raise LedgerError('original proof artifact task mismatch')
         return data
@@ -316,7 +332,7 @@ def verified_accept_proof(args, task):
     if not re.fullmatch('[0-9a-f]{64}', args.proof_sha256) or hashlib.sha256(raw).hexdigest() != args.proof_sha256:
         raise LedgerError('acceptance proof hash mismatch')
     try:
-        proof = json.loads(raw)
+        proof = strict_evidence_json(raw)
         intent = Intent(**proof['intent'])
         events = [Event(**e) for e in proof['events']]
         artifact = proof['artifact_path']
